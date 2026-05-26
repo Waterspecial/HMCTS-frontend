@@ -1,68 +1,49 @@
-import type { Task, TaskStatus } from '../types/task';
+import type { Task } from '../types/task';
 
 interface Props {
   task: Task;
-  onStatusChange: (id: string, status: TaskStatus) => Promise<void>;
-  onEdit: (task: Task) => void;
-  onDelete: (task: Task) => void;
+  onClick: () => void;
 }
 
-const statusConfig: Record<TaskStatus, { label: string; badge: string }> = {
-  'todo': { label: 'To Do', badge: 'badge-ghost' },
-  'in-progress': { label: 'In Progress', badge: 'badge-warning' },
-  'completed': { label: 'Completed', badge: 'badge-success' },
-};
+function formatDue(isoDate: string): { label: string; tone: string } {
+  const day = 86400000;
+  const now = new Date();
+  const d = new Date(isoDate);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const target = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diff = Math.round((target - today) / day);
+  if (diff === 0) return { label: 'Today', tone: 'urgent' };
+  if (diff === 1) return { label: 'Tomorrow', tone: 'soon' };
+  if (diff === -1) return { label: 'Yesterday', tone: 'urgent' };
+  if (diff < 0) return { label: `${Math.abs(diff)}d overdue`, tone: 'urgent' };
+  if (diff < 7) return { label: `In ${diff}d`, tone: '' };
+  return { label: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), tone: '' };
+}
 
-export default function TaskCard({ task, onStatusChange, onEdit, onDelete }: Props) {
-  const due = new Date(task.due_date);
-  const isOverdue = due < new Date() && task.status !== 'completed';
-  const formattedDate = due.toLocaleDateString('en-GB', {
-    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
-  });
-
-  const { label, badge } = statusConfig[task.status];
+export default function TaskCard({ task, onClick }: Props) {
+  const isDone = task.status === 'completed';
+  const due = task.due_date ? formatDue(task.due_date) : null;
 
   return (
-    <div className={`card bg-base-100 shadow-sm border-l-4 ${
-      task.status === 'completed' ? 'border-success opacity-80' :
-      isOverdue ? 'border-error' : 'border-primary'
-    }`}>
-      <div className="card-body p-5">
-        <div className="flex justify-between items-start gap-4">
-          <div className="flex-1 min-w-0">
-            <h3 className={`card-title text-base font-bold mb-1 ${task.status === 'completed' ? 'line-through text-base-content/50' : ''}`}>
-              {task.title}
-            </h3>
-            {task.description && (
-              <p className="text-sm text-base-content/60 mb-3">{task.description}</p>
-            )}
-            <div className="flex items-center gap-3 flex-wrap">
-              <span className={`badge ${badge} badge-sm font-semibold`}>{label}</span>
-              <span className={`text-xs ${isOverdue ? 'text-error font-bold' : 'text-base-content/50'}`}>
-                {isOverdue ? '⚠ Overdue · ' : 'Due: '}{formattedDate}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2 shrink-0">
-            <select
-              className="select select-bordered select-xs"
-              value={task.status}
-              onChange={e => onStatusChange(task.id, e.target.value as TaskStatus)}
-            >
-              <option value="todo">To Do</option>
-              <option value="in-progress">In Progress</option>
-              <option value="completed">Completed</option>
-            </select>
-            <button className="btn btn-xs btn-outline" onClick={() => onEdit(task)}>
-              Edit
-            </button>
-            <button className="btn btn-xs btn-error btn-outline" onClick={() => onDelete(task)}>
-              Delete
-            </button>
-          </div>
+    <div
+      className={[
+        'card',
+        isDone ? 'done' : '',
+        !task.description ? 'no-desc' : '',
+        !task.due_date ? 'no-date' : '',
+      ].filter(Boolean).join(' ')}
+      onClick={onClick}
+    >
+      {due && (
+        <div className="card-top">
+          <span className={`date-chip ${due.tone}`}>
+            {(due.tone === 'urgent' || due.tone === 'soon') && <span className="pulse" />}
+            {due.label}
+          </span>
         </div>
-      </div>
+      )}
+      <h4 className="title">{task.title}</h4>
+      {task.description && <p className="desc">{task.description}</p>}
     </div>
   );
 }

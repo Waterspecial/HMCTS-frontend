@@ -1,27 +1,27 @@
 interface Props {
-  title: string;
   message: string;
-  confirmLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
-export default function ConfirmDialog({ title, message, confirmLabel = 'Delete', onConfirm, onCancel }: Props) {
+export default function ConfirmDialog({ message, onConfirm, onCancel }: Props) {
   return (
-    <div className="modal modal-open">
-      <div className="modal-box max-w-sm">
-        <h3 className="font-bold text-lg mb-2">{title}</h3>
-        <p className="text-base-content/70 mb-6">{message}</p>
-        <div className="flex gap-3">
-          <button className="btn btn-error flex-1" onClick={onConfirm}>
-            {confirmLabel}
-          </button>
-          <button className="btn btn-ghost flex-1" onClick={onCancel}>
-            Cancel
-          </button>
+    <div
+      className="dialog-scrim show"
+      onClick={e => { if (e.target === e.currentTarget) onCancel(); }}
+    >
+      <div className="dialog" style={{ maxWidth: 360 }} role="alertdialog" aria-modal="true">
+        <div className="dialog-head">
+          <h2>Delete task</h2>
+        </div>
+        <div className="dialog-body">
+          <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-2)' }}>{message}</p>
+        </div>
+        <div className="dialog-foot">
+          <button className="btn" type="button" onClick={onCancel}>Cancel</button>
+          <button className="btn danger" type="button" onClick={onConfirm}>Delete</button>
         </div>
       </div>
-      <div className="modal-backdrop" onClick={onCancel} />
     </div>
   );
 }
